@@ -1,20 +1,23 @@
-export default function ResultCard({ result }) {
-  const chartLabel = result.chartType === 'garment' ? 'Garment chart' : 'Body chart';
-  const confidenceClass = result.confidence || 'medium';
+import BrandAvatar from './BrandAvatar.jsx';
 
+const LEVELS = { high: 3, medium: 2, low: 1 };
+
+export default function ResultCard({ result, index }) {
   return (
-    <article className="card result-card">
-      <div className="card-top">
-        <h3 className="brand">{result.brand}</h3>
-        <span className={`badge ${confidenceClass}`} aria-label={`${confidenceClass} confidence`}>
-          {confidenceClass}
-        </span>
+    <article className="card result" style={{ '--i': index }}>
+      <div className="brand-row">
+        <BrandAvatar name={result.brand} />
+        <span className="brand">{result.brand}</span>
       </div>
-      <div className="size" aria-label={`Size ${result.size}`}>
-        {result.size}
+      <div className="size">{result.size}</div>
+      <div className={`meter ${result.confidence}`} role="img" aria-label={`${result.confidence} confidence`}>
+        {[1, 2, 3].map((n) => (
+          <span key={n} className={n <= LEVELS[result.confidence] ? 'on' : ''} />
+        ))}
+        <em>{result.confidence}</em>
       </div>
-      {result.note ? <p className="note">{result.note}</p> : null}
-      <div className="type">{chartLabel}</div>
+      {result.note && <p className="note">{result.note}</p>}
+      <span className="pill">{result.chartType === 'garment' ? 'Garment chart' : 'Body chart'}</span>
     </article>
   );
 }

@@ -1,37 +1,33 @@
-export default function CompareTable({ results }) {
-  if (!results || results.length === 0) return null;
+import BrandAvatar from './BrandAvatar.jsx';
 
+export default function CompareTable({ results }) {
   return (
-    <div
-      className="table-wrapper"
-      tabIndex={0}
-      role="region"
-      aria-label="Brand size comparison"
-    >
-      <table className="compare-table">
+    <div className="card table-wrap">
+      <table>
         <thead>
           <tr>
-            <th scope="col">Brand</th>
-            <th scope="col">Size</th>
-            <th scope="col">Confidence</th>
-            <th scope="col">Chart</th>
-            <th scope="col">Note</th>
+            <th>Brand</th>
+            <th>Size</th>
+            <th>Confidence</th>
+            <th>Chart</th>
+            <th>Note</th>
           </tr>
         </thead>
         <tbody>
           {results.map((r) => (
-            <tr key={r.slug || r.brand}>
-              <td className="cell-brand">{r.brand}</td>
-              <td className="cell-size">{r.size}</td>
+            <tr key={r.slug}>
               <td>
-                <span className={`badge ${r.confidence || 'medium'}`}>
-                  {r.confidence}
+                <span className="brand-row">
+                  <BrandAvatar name={r.brand} />
+                  {r.brand}
                 </span>
               </td>
+              <td className="strong">{r.size}</td>
               <td>
-                {r.chartType === 'garment' ? 'Garment chart' : 'Body chart'}
+                <span className={`badge ${r.confidence}`}>{r.confidence}</span>
               </td>
-              <td className="cell-note">{r.note || '—'}</td>
+              <td>{r.chartType === 'garment' ? 'Garment' : 'Body'}</td>
+              <td>{r.note || '-'}</td>
             </tr>
           ))}
         </tbody>
@@ -39,4 +35,3 @@ export default function CompareTable({ results }) {
     </div>
   );
 }
-

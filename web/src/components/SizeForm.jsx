@@ -1,117 +1,109 @@
-import { DEFAULT_FORM } from '../constants.js';
+import { CM_PER_IN, FITS, FIT_HINT, LIMITS, SAMPLE_FORM } from '../constants.js';
+import { convertField, round1 } from '../utils.js';
 
-export default function SizeForm({
-  formData = DEFAULT_FORM,
-  onChange,
-  onSubmit,
-  onClear,
-  loading = false,
-}) {
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    if (onChange) {
-      onChange({
-        ...formData,
-        [name]: value,
-      });
-    }
-  };
+const FIELDS = [
+  { key: 'bust', label: 'Bust', required: true, placeholder: 'e.g. 89' },
+  { key: 'waist', label: 'Waist', placeholder: 'optional' },
+  { key: 'hips', label: 'Hips', placeholder: 'optional' },
+];
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (onSubmit) {
-      onSubmit(formData);
-    }
-  };
+function limitFor(key, unit) {
+  const [min, max] = LIMITS[key];
+  return unit === 'in' ? [round1(min / CM_PER_IN), round1(max / CM_PER_IN)] : [min, max];
+}
+
+export default function SizeForm({ form, setForm, onSubmit, onClear, loading }) {
+  const setField = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+
+  function changeUnit(unit) {
+    if (unit === form.unit) return;
+    setForm({
+      ...form,
+      unit,
+      bust: convertField(form.bust, form.unit, unit),
+      waist: convertField(form.waist, form.unit, unit),
+      hips: convertField(form.hips, form.unit, unit),
+    });
+  }
 
   return (
-    <form className="form size-form" onSubmit={handleSubmit}>
-      <div className="form-grid">
-        <div className="form-field">
-          <label htmlFor="bust">
-            Bust (cm) <span className="field-required" aria-hidden="true">*</span>
-          </label>
-          <input
-            id="bust"
-            name="bust"
-            type="number"
-            inputMode="decimal"
-            min="60"
-            max="160"
-            step="0.1"
-            value={formData.bust}
-            onChange={handleChange}
-            placeholder="e.g. 88"
-            required
-            disabled={loading}
-          />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="waist">Waist (cm)</label>
-          <input
-            id="waist"
-            name="waist"
-            type="number"
-            inputMode="decimal"
-            min="40"
-            max="160"
-            step="0.1"
-            value={formData.waist}
-            onChange={handleChange}
-            placeholder="optional"
-            disabled={loading}
-          />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="hips">Hips (cm)</label>
-          <input
-            id="hips"
-            name="hips"
-            type="number"
-            inputMode="decimal"
-            min="60"
-            max="180"
-            step="0.1"
-            value={formData.hips}
-            onChange={handleChange}
-            placeholder="optional"
-            disabled={loading}
-          />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="fit">Fit</label>
-          <select
-            id="fit"
-            name="fit"
-            value={formData.fit}
-            onChange={handleChange}
-            disabled={loading}
-          >
-            <option value="snug">Snug</option>
-            <option value="regular">Regular</option>
-            <option value="loose">Loose</option>
-          </select>
+    <form
+      className="panel card form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(form);
+      }}
+    >
+      <div className="form-head">
+        <h2>Your measurements</h2>
+        <div className="seg" role="group" aria-label="Units">
+          {['cm', 'in'].map((u) => (
+            <button
+              key={u}
+              type="button"
+              className={form.unit === u ? 'on' : ''}
+              aria-pressed={form.unit === u}
+              onClick={() => changeUnit(u)}
+            >
+              {u}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="form-actions">
-        <button type="submit" className="btn btn-primary" disabled={loading}>
-          {loading ? 'Finding\u2026' : 'Find my size'}
+      {FIELDS.map((f) => {
+        const [min, max] = limitFor(f.key, form.unit);
+        return (
+          <label key={f.key} className="field">
+            <span>
+              {f.label} ({form.unit})
+              {f.required && <b aria-hidden="true"> *</b>}
+            </span>
+            <input
+              type="number"
+              inputMode="decimal"
+              step="0.1"
+              min={min}
+              max={max}
+              required={f.required}
+              value={form[f.key]}
+              onChange={setField(f.key)}
+              placeholder={f.placeholder}
+            />
+          </label>
+        );
+      })}
+
+      <fieldset className="fit">
+        <legend>Fit</legend>
+        <div className="seg seg-full" role="group" aria-label="Fit">
+          {FITS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              className={form.fit === f ? 'on' : ''}
+              aria-pressed={form.fit === f}
+              onClick={() => setForm({ ...form, fit: f })}
+            >
+              {f[0].toUpperCase() + f.slice(1)}
+            </button>
+          ))}
+        </div>
+        <p className="hint">{FIT_HINT[form.fit]}</p>
+      </fieldset>
+
+      <button type="submit" className="primary" disabled={loading}>
+        {loading ? 'Finding…' : 'Find my size'}
+      </button>
+      <div className="actions">
+        <button type="button" className="ghost" onClick={() => setForm(SAMPLE_FORM)}>
+          Try sample
         </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={onClear}
-          disabled={loading}
-        >
+        <button type="button" className="ghost" onClick={onClear}>
           Clear
         </button>
       </div>
-
-      <p className="form-hint">Your measurements are saved in this browser only.</p>
+      <p className="hint">Your measurements are saved in this browser only.</p>
     </form>
   );
 }
